@@ -18,7 +18,7 @@ def eligible(code, q, stamp):
 
 
 def screen():
-    if not active(now()):
+    if not ("09:30" <= now().strftime("%H:%M") <= "11:33" or "13:00" <= now().strftime("%H:%M") <= "15:06"):
         return
     codes = Path('research/sample.txt').read_text().split()
     codes = sorted(set(codes + Path('paper/watch.txt').read_text().split()))
@@ -32,6 +32,16 @@ def screen():
     tmp.write_text(json.dumps(result))
     tmp.replace('state/practice.json')
     print(stamp,len(valid),len(ranked))
+    from paper.publish import publish, URL
+    prices = {c[2:]:[q['last'],q['prev'],q['at']] for c,q in data.items()
+              if c in codes and q['prev'] > 0 and q['last'] > 0 and len(q['at']) == 14 and q['at'].isdigit()}
+    if len(prices) < len(codes)*.95:
+        return
+    payload = json.dumps(dict(prices=prices,asof=stamp.isoformat()),allow_nan=False).encode()
+    tmp = Path('state/prices.tmp')
+    tmp.write_bytes(payload)
+    tmp.replace('state/prices.json')
+    publish(URL.replace('/today','/quotes'),payload)
 
 
 def practice(stamp):

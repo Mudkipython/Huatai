@@ -32,7 +32,10 @@
    const t=local.toISOString().slice(11,16);
    const closed=t>='14:55'||(t>='11:30'&&t<'13:00')||[0,6].includes(local.getUTCDay());
    if(closed||t<'09:31')return {date:today(),server:local.toISOString().replace('Z','+08:00'),state:closed?'closed':'before'};
-   const r=await fetch(endpoint,{headers:{Authorization:'Bearer '+reader},cache:'no-store',signal:AbortSignal.timeout(10000)});
+   return encrypted(endpoint);
+ }
+ async function encrypted(url){
+   const r=await fetch(url,{headers:{Authorization:'Bearer '+reader},cache:'no-store',signal:AbortSignal.timeout(10000)});
    if(r.status!==200)throw Error();
    const bytes=Uint8Array.from(atob(await r.text()),c=>c.charCodeAt(0));
    const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},keyBytes,bytes.slice(12));
@@ -84,7 +87,25 @@
    }
   }catch{pause()}finally{running=false}
  }
+ async function marks(){
+   if(el('refresh').disabled)return;
+   el('refresh').disabled=true;
+   el('refresh').textContent='更新中…';
+   try{
+     const data=token?await (await fetch('http://127.0.0.1:18461/api/quotes',{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(8000)})).json():await encrypted(endpoint.replace('/today','/quotes'));
+     if(!data.prices||!Number.isFinite(Date.parse(data.asof)))throw Error();
+     market=data;feedState='腾讯行情';
+     try{localStorage.setItem('huatai-marks',JSON.stringify(data))}catch{}
+   }catch{feedState=market.asof?'更新失败 · 使用缓存':'暂无行情'}
+   el('refresh').disabled=false;
+   el('refresh').textContent='刷新行情';
+   paintPortfolio();
+ }
  function start(){
+   el('refresh').onclick=marks;
+   marks();
+   setInterval(()=>{if(!document.hidden)marks()},90000);
+   document.addEventListener('visibilitychange',()=>{if(!document.hidden)marks()});
    main.hidden=nav.hidden=el('lock').hidden=false;
    el('unlock').hidden=true;
    update();

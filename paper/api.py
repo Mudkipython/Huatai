@@ -34,6 +34,16 @@ async def secure(req, call_next):
     return r
 
 
+@app.get("/api/quotes")
+def prices(authorization: str = Header(default="")):
+    if not secrets.compare_digest(authorization, "Bearer " + secret):
+        raise HTTPException(401)
+    path = Path("state/prices.json")
+    if not path.exists():
+        raise HTTPException(503)
+    return json.loads(path.read_text())
+
+
 @app.get("/api/today")
 def today(authorization: str = Header(default="")):
     if not secrets.compare_digest(authorization, "Bearer " + secret):

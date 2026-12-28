@@ -15,7 +15,7 @@ function navigate(n){
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',+b.dataset.page===page));
  book();
 }
-el('check').onclick=()=>el('book').scrollIntoView({behavior:'smooth'});
+el('jump').onclick=el('check').onclick=()=>el('book').scrollIntoView({behavior:'smooth'});
 document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>navigate(+b.dataset.page));
 function book(){
  const list=el('positions');list.replaceChildren();
@@ -35,8 +35,10 @@ function book(){
   }
   const modify=document.createElement('button');modify.textContent='编辑';
   modify.onclick=()=>edit(r,'modify');row.append(modify);
-  const del=document.createElement('button');del.textContent='删除';del.onclick=()=>{if(confirm('删除这笔本地模拟记录？'))save(records.filter(x=>x!==r))};row.append(del);list.append(row);
+  const del=document.createElement('button');del.textContent='删除';del.onclick=()=>{if(confirm('删除这笔本地模拟记录？'))save(records.filter(x=>x!==r))};row.append(del);const lot=document.createElement('div');lot.className='lot';lot.dataset.index=records.indexOf(r);
+  row.append(lot);list.append(row);
  }
+ paintPortfolio();
 }
 function save(rows){
  try{localStorage.setItem(key,JSON.stringify(rows))}catch{alert('浏览器不允许保存，请检查存储设置。');return false}

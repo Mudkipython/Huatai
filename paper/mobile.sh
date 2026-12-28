@@ -20,7 +20,7 @@ cat > huatai-mobile.timer <<'UNIT'
 [Unit]
 Description=Shanghai morning paper feed
 [Timer]
-OnCalendar=Mon..Fri *-*-* 09:31..59:00
+OnCalendar=Mon..Fri *-*-* 09:31..59:00 Asia/Shanghai
 OnCalendar=Mon..Fri *-*-* 10,13:*:00 Asia/Shanghai
 OnCalendar=Mon..Fri *-*-* 11:00..29:00 Asia/Shanghai
 OnCalendar=Mon..Fri *-*-* 14:00..54:00 Asia/Shanghai
@@ -38,8 +38,9 @@ UMask=0077
 UNIT
 cat > huatai-practice.timer <<'UNIT'
 [Timer]
-OnCalendar=Mon..Fri *-*-* 09:50,53,56,59:00 Asia/Shanghai
+OnCalendar=Mon..Fri *-*-* 09:30,33,36,39,42,45,48,50,53,56,59:00 Asia/Shanghai
 OnCalendar=Mon..Fri *-*-* 10,11,13,14:00/3:00 Asia/Shanghai
+OnCalendar=Mon..Fri *-*-* 15:00,03,06:00 Asia/Shanghai
 AccuracySec=1s
 [Install]
 WantedBy=timers.target
@@ -47,4 +48,5 @@ UNIT
 systemctl --user daemon-reload
 systemctl --user enable --now huatai-practice.timer
 systemctl --user enable --now huatai-mobile.timer
-systemctl --user list-timers huatai-mobile.timer
+systemctl --user restart huatai-mobile.timer huatai-practice.timer
+systemctl --user list-timers huatai-mobile.timer huatai-practice.timer

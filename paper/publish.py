@@ -19,11 +19,15 @@ def push():
     response = requests.get('http://127.0.0.1:18461/api/today',
                             headers={'Authorization': 'Bearer '+token}, timeout=9)
     response.raise_for_status()
+    publish(URL, response.content)
+
+
+def publish(url, payload):
     nonce = os.urandom(12)
     cipher = AESGCM(hashlib.sha256(b'key:'+Path('state/mobile').read_bytes()).digest())
-    body = base64.b64encode(nonce + cipher.encrypt(nonce, response.content, None))
+    body = base64.b64encode(nonce + cipher.encrypt(nonce, payload, None))
     auth = 'Bearer '+Path('state/publish').read_text().strip()
-    r = requests.post(URL, headers={'Authorization': auth}, data=body,
+    r = requests.post(url, headers={'Authorization': auth}, data=body,
                       timeout=25, allow_redirects=False)
     if r.status_code != 204:
         raise RuntimeError(r.status_code)
