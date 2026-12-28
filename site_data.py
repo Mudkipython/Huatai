@@ -10,4 +10,5 @@ for n in [15, 5]:
             if r['independent'] == 'True':
                 data.setdefault(str(n)+r['protocol'], []).append(
                     [r['date'], *[round(float(r[k]),10) for k in ('V0','TwoStage','Hybrid')]])
-Path('web/history.js').write_text('const historyData='+json.dumps(data,separators=(',',':'))+';\n')
+Path('out').mkdir(exist_ok=True)
+Path('out/history.js').write_text('const historyData='+json.dumps(data,separators=(',',':'))+';\n')

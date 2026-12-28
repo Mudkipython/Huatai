@@ -5,19 +5,15 @@
 <title>Huatai · 隔夜模拟工作台</title>
 <link rel="stylesheet" href="style.css">
 <header><div class="wrap row"><strong><svg viewBox="0 0 32 32" width="30" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#3059ea"/><path d="M7 22V11M25 21V10M7 19L14 14L18 17L25 10" fill="none" stroke="white" stroke-width="3"/></svg>Huatai <small>OVERNIGHT</small></strong>
-<nav><button data-page="0">工作台</button><button data-page="1">历史回测</button><button data-page="2">模拟记录</button></nav>
+<nav><button data-page="0">工作台</button><button data-page="2">模拟记录</button></nav>
 <span class="pill">个人研究 · 仅模拟</span></div></header>
 <main class="wrap"><div class="row intro"><div><div id="stamp"></div><h1 id="heading">隔夜模拟工作台</h1></div><button class="primary" id="add">＋ 记录模拟买入</button></div>
-<section id="tasks"><div class="grid"><article class="hero"><div class="eyebrow">模拟信号　/　未连接</div><h2>等待私人行情连接</h2><p>使用 Mac 上的 SSH 启动器连接 Instabox。未连接时仅提供记账和回测。</p><button data-page="1">查看策略表现　↗</button>
+<section id="tasks"><div class="grid"><article class="hero"><div class="eyebrow">模拟买入　/　未连接</div><h2 aria-live="polite">等待连接 Instabox</h2><p>双击 Mac 上的「打开模拟工作台.command」进入连接版。交易日 09:45 扫描，每 20 秒刷新，09:50 停止入场。</p><button id="fill" hidden>已模拟成交，记录买入</button>
 <svg aria-hidden="true" viewBox="0 0 240 170"><circle cx="138" cy="85" r="74"/><circle cx="138" cy="85" r="52"/><circle cx="138" cy="85" r="31"/><path d="M138 85L210 21M138 5v160M58 85h160"/><path stroke-width="3" stroke="#83ebdc" d="M12 126L55 108L85 115L126 72L155 96L202 50L236 38"/></svg></article>
-<article><h3>每日流程 <small>北京时间 · 模拟</small></h3>
-<div class="step"><b>09:10</b>核对隔夜持仓</div><div class="step"><b>09:35</b>确认隔夜模拟卖出</div><div class="step"><b>09:45</b>检查信号与行情时间</div><div class="step"><b>09:50</b>停止入场，核对成交</div></article></div></section>
-<section id="book"><article><div class="row"><h3 id="booktitle"></h3><button id="export">导出 CSV ↓</button></div><p id="exitPlan" role="status"></p><div id="positions"></div>
+<article><h3>模拟卖出 <small>下一交易日 · 09:35</small></h3>
+<h2 id="sell">暂无隔夜持仓</h2><p class="muted" id="exitPlan"></p><button id="check">查看持仓与记录 ↓</button></article></div></section>
+<section id="book"><article><div class="row"><h3 id="booktitle"></h3><button id="export">导出 CSV ↓</button></div><div id="positions"></div>
 <p class="muted">记录只存在当前浏览器。未成交请保留持仓，部分成交暂不支持拆分。请定期导出备份。</p></article></section>
-<section id="research"><article><div class="row"><h3>历史回测 · 累计净收益</h3><div class="filters"><select id="period" aria-label="信号周期"><option value="15">15 分钟</option><option value="5">5 分钟</option></select> <select id="method" aria-label="训练方式"><option value="rolling">滚动重训</option><option value="fixed">固定权重</option></select></div></div>
-<p id="range" class="muted"></p><div id="stats"></div><div class="plot"><svg id="chart" role="img" aria-label="三种策略累计净收益曲线"></svg><output hidden id="tip"></output></div>
-<p class="muted">按原回测的盘中 8% 信号入场，次日开盘退出，往返成本 0.15%。与上方固定时刻练习不同。历史名单有存续偏差，回测收益不代表未来表现。</p></article>
-<article id="detail"><h3>策略与风险</h3><div id="risk"></div><p>V0 按封板概率筛选，TwoStage 结合封板概率和条件收益，Hybrid 要求两者同时通过。最大回撤按日终净值计算。</p><a href="https://github.com/Mudkipython/Huatai/blob/main/research/five.md" target="_blank" rel="noopener">查看数据覆盖与实验方法 ↗</a></article></section>
 <footer>Huatai · 个人开源实验，与券商无关联。本站不接收证券账户或发送订单。 <a href="https://github.com/Mudkipython/Huatai">GitHub ↗</a></footer></main>
 <dialog id="editor"><form id="ticket"><h2 id="caption"></h2><label>股票代码<input id="symbol" required pattern="[0-9]{6}" placeholder="6 位数字" inputmode="numeric"></label><label>成交日期<input type="date" required id="day"></label><label>成交价格（元）<input id="price" type="number" min=".01" step=".01" required></label><label>成交数量（股）<input id="shares" type="number" min="1" step="1" required></label><p class="muted">只记录已在模拟盘成交的交易。</p><div class="row"><button type="button" id="cancel">取消</button><button class="primary">保存记录</button></div></form></dialog>
-<script src="history.js"></script><script src="app.js"></script><script src="signal.js"></script></html>
+<script src="history.js?v=2"></script><script src="app.js?v=2"></script><script src="signal.js?v=2"></script></html>

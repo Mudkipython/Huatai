@@ -1,5 +1,7 @@
 import json
 import secrets
+import requests
+from paper.scan import fresh, quotes
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -47,11 +49,19 @@ def today(authorization: str = Header(default="")):
     if now.weekday() > 4 or now.strftime("%H:%M") >= "09:50":
         data.update(state="expired", pick=None)
     if data.get("pick"):
-        quote = datetime.strptime(data["pick"]["quote"], "%Y%m%d%H%M%S").replace(
-            tzinfo=now.tzinfo
-        )
-        if (now - quote).total_seconds() > 120:
+        pick = data["pick"]
+        code = ("sh" if pick["code"].startswith("6") else "sz") + pick["code"]
+        try:
+            q = quotes([code]).get(code)
+        except requests.RequestException:
+            q = None
+        now = datetime.now(now.tzinfo)
+        if not q or not fresh(q, now) or q["last"] >= q["cap"] or q["at"] < pick["quote"]:
+            data.update(state="blocked", pick=None)
+        elif now.strftime("%H:%M") >= "09:50":
             data.update(state="expired", pick=None)
+        else:
+            pick.update(price=q["last"], quote=q["at"])
     data["server"] = now.isoformat()
     return data
 

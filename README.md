@@ -127,7 +127,8 @@ python -m unittest
 
 ## 隔夜模拟工作台
 
-用 `python site_data.py` 从归档 CSV 更新页面汇总，运行 `python -m http.server 8767 --bind 127.0.0.1 --directory web` 本地预览。Render Static Site 仅发布 web 目录，手动部署。参考 [Qbot](https://github.com/UFund-Me/Qbot) 的回测和模拟操作分区，界面独立实现。记录存浏览器 localStorage，清理站点数据会删除记录。没有实时数据、下单接口或服务器同步，固定时刻练习与历史策略分别展示。
+Render 首页仅展示模拟买卖与本地记录。用 `./paper/connect.command render` 打开，允许访问本机网络。每日一次评分，有候选时每 20 秒复查报价至 09:50。卖出提醒来自本浏览器记录，需自行核对交易日。历史统计用 `python site_data.py` 导出至 out/history.js。
+
 
 ## 私有每日模拟提示
 
