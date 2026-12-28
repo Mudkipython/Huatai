@@ -6,3 +6,4 @@ scikit-learn==1.7.2
 lightgbm==4.7.0
 requests==2.34.2
 baostock==0.9.4
+starlette==1.11.2

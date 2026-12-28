@@ -17,6 +17,7 @@ app.add_middleware(
     allow_origins=["https://huatai-overnight.onrender.com"],
     allow_methods=["GET"],
     allow_headers=["Authorization"],
+    allow_private_network=True,
 )
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
 secret = Path("state/token").read_text().strip()
@@ -29,8 +30,6 @@ async def secure(req, call_next):
     r = await call_next(req)
     r.headers["Cache-Control"] = "no-store"
     r.headers["X-Frame-Options"] = "DENY"
-    if req.headers.get("origin") == "https://huatai-overnight.onrender.com":
-        r.headers["Access-Control-Allow-Private-Network"] = "true"
     return r
 
 
