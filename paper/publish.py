@@ -33,7 +33,10 @@ if __name__ == '__main__':
     if '--once' in sys.argv:
         push()
     else:
-        while '09:31' <= datetime.now(ZoneInfo('Asia/Shanghai')).strftime('%H:%M') < '09:51':
+        while True:
+            t = datetime.now(ZoneInfo('Asia/Shanghai')).strftime('%H:%M')
+            if not ('09:31' <= t < '11:30' or '13:00' <= t < '14:55'):
+                break
             try:
                 push()
             except (requests.RequestException, RuntimeError) as exc:

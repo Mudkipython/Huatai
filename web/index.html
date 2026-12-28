@@ -3,7 +3,7 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://huatai-paper-feed.onrender.com http://127.0.0.1:18461; form-action 'none'; object-src 'none'; base-uri 'none'">
 <title>Huatai · 隔夜模拟工作台</title>
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 <header><div class="wrap row"><strong><svg viewBox="0 0 32 32" width="30" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#3059ea"/><path d="M7 22V11M25 21V10M7 19L14 14L18 17L25 10" fill="none" stroke="white" stroke-width="3"/></svg>Huatai <small>OVERNIGHT</small></strong>
 <nav><button data-page="0">工作台</button><button data-page="2">模拟记录</button></nav>
 <span class="pill">个人研究 · 仅模拟</span></div></header>
@@ -17,4 +17,4 @@
 <p class="muted">记录只存在当前浏览器。未成交请保留持仓，部分成交暂不支持拆分。请定期导出备份。</p></article></section>
 <footer>Huatai · 个人开源实验，与券商无关联。本站不接收证券账户或发送订单。 <a href="https://github.com/Mudkipython/Huatai">GitHub ↗</a></footer></main>
 <dialog id="editor"><form id="ticket"><h2 id="caption"></h2><label>股票代码<input id="symbol" required pattern="[0-9]{6}" placeholder="6 位数字" inputmode="numeric"></label><label>成交日期<input type="date" required id="day"></label><label>成交价格（元）<input id="price" type="number" min=".01" step=".01" required></label><label>成交数量（股）<input id="shares" type="number" min="1" step="1" required></label><p class="muted">只记录已在模拟盘成交的交易。</p><div class="row"><button type="button" id="cancel">取消</button><button class="primary">保存记录</button></div></form></dialog>
-<script src="history.js?v=3"></script><script src="app.js?v=3"></script><script src="signal.js?v=3"></script></html>
+<script src="history.js?v=4"></script><script src="app.js?v=4"></script><script src="signal.js?v=4"></script></html>

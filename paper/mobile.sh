@@ -12,7 +12,7 @@ Wants=huatai-api.service
 [Service]
 WorkingDirectory=%h/huatai-paper
 ExecStart=%h/huatai-paper/.venv/bin/python -m paper.publish
-RuntimeMaxSec=1300
+RuntimeMaxSec=7500
 NoNewPrivileges=true
 UMask=0077
 UNIT
@@ -20,11 +20,31 @@ cat > huatai-mobile.timer <<'UNIT'
 [Unit]
 Description=Shanghai morning paper feed
 [Timer]
-OnCalendar=Mon..Fri *-*-* 09:31..50:00 Asia/Shanghai
+OnCalendar=Mon..Fri *-*-* 09:31..59:00
+OnCalendar=Mon..Fri *-*-* 10,13:*:00 Asia/Shanghai
+OnCalendar=Mon..Fri *-*-* 11:00..29:00 Asia/Shanghai
+OnCalendar=Mon..Fri *-*-* 14:00..54:00 Asia/Shanghai
+AccuracySec=1s
+[Install]
+WantedBy=timers.target
+UNIT
+cat > huatai-practice.service <<'UNIT'
+[Service]
+Type=oneshot
+WorkingDirectory=%h/huatai-paper
+ExecStart=%h/huatai-paper/.venv/bin/python -m paper.practice
+TimeoutStartSec=120
+UMask=0077
+UNIT
+cat > huatai-practice.timer <<'UNIT'
+[Timer]
+OnCalendar=Mon..Fri *-*-* 09:50,53,56,59:00 Asia/Shanghai
+OnCalendar=Mon..Fri *-*-* 10,11,13,14:00/3:00 Asia/Shanghai
 AccuracySec=1s
 [Install]
 WantedBy=timers.target
 UNIT
 systemctl --user daemon-reload
+systemctl --user enable --now huatai-practice.timer
 systemctl --user enable --now huatai-mobile.timer
 systemctl --user list-timers huatai-mobile.timer

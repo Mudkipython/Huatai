@@ -1,6 +1,7 @@
 import json
 import secrets
 import requests
+from paper.practice import active, practice
 from paper.scan import fresh, quotes
 from datetime import datetime
 from pathlib import Path
@@ -38,6 +39,10 @@ def today(authorization: str = Header(default="")):
     if not secrets.compare_digest(authorization, "Bearer " + secret):
         raise HTTPException(401)
     now = datetime.now(ZoneInfo("Asia/Shanghai"))
+    if active(now):
+        result = practice(now)
+        result["server"] = datetime.now(now.tzinfo).isoformat()
+        return result
     day = now.date().isoformat()
     path = Path(f"state/{day}.json")
     data = (

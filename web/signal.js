@@ -30,7 +30,7 @@
  async function mobile(){
    const local=new Date(Date.now()+28800000);
    const t=local.toISOString().slice(11,16);
-   const closed=t>='09:50'||[0,6].includes(local.getUTCDay());
+   const closed=t>='14:55'||(t>='11:30'&&t<'13:00')||[0,6].includes(local.getUTCDay());
    if(closed||t<'09:31')return {date:today(),server:local.toISOString().replace('Z','+08:00'),state:closed?'closed':'before'};
    const r=await fetch(endpoint,{headers:{Authorization:'Bearer '+reader},cache:'no-store',signal:AbortSignal.timeout(10000)});
    if(r.status!==200)throw Error();
@@ -71,23 +71,31 @@
      d=await r.json();
    }else d=await mobile();
    const server=Date.parse(d.server),age=Date.now()-server;
-   if(!Number.isFinite(server)||age>45000||age< -10000||d.date!==today())throw Error();
+   if(!Number.isFinite(server)||age>45000||age< -30000||d.date!==today())throw Error();
    clearTimeout(expiry);
-   badge.textContent='模拟买入 · V0 / 北京时间　'+d.server.slice(11,19);
-   const end=Date.parse(d.date+'T09:50:00+08:00');
+   const practice=d.mode==='practice';
+   badge.textContent=(practice?'盘中练习 · 规则筛选':(d.state==='closed'||d.state==='before')?'交易时段':'早盘 · V0')+' / 北京时间 '+d.server.slice(11,19);
+   const afternoon=d.server.slice(11,16)>='13:00';
+   const end=Date.parse(d.date+'T'+(practice?(afternoon?'14:55':'11:30'):'09:50')+':00+08:00');
+   const start=Date.parse(d.date+'T'+(practice?(afternoon?'13:00':'09:50'):'09:45')+':00+08:00');
    clearPick();
    if(busy()){
      title.textContent='暂停新增买入';
      info.textContent='已有持仓或今日已有买入记录。每天最多一笔。';
-   }else if(d.state==='ready'&&d.pick&&Date.now()<end&&server<end&&server>=end-300000){
+   }else if(d.state==='ready'&&d.pick&&Date.now()<end&&server<end&&server>=start&&Date.now()>=start){
      const s=d.pick;
      pick=s;fill.hidden=false;
      title.textContent='模拟买入 · '+s.code+' '+s.name;
-     info.textContent=s.quote.slice(8,10)+':'+s.quote.slice(10,12)+':'+s.quote.slice(12)+' 参考价 ¥'+s.price.toFixed(2)+' · 封板模型分数 '+(100*s.score).toFixed(1)+'%（非获利概率）。仅空仓时练习一笔，涨停或错过 09:50 跳过。';
+     if(!practice)info.textContent=s.quote.slice(8,10)+':'+s.quote.slice(10,12)+':'+s.quote.slice(12)+' 参考价 ¥'+s.price.toFixed(2)+' · 封板模型分数 '+(100*s.score).toFixed(1)+'%（非获利概率）。仅空仓时练习一笔，涨停或错过 09:50 跳过。';
+     if(practice){
+       title.textContent='模拟买入候选 · '+s.code+' '+s.name;
+       info.textContent=s.quote.slice(8,10)+':'+s.quote.slice(10,12)+':'+s.quote.slice(12)+' 报价 ¥'+s.price.toFixed(2)+' · 涨幅 +'+s.gain.toFixed(2)+'% · '+(s.touched?'曾触板回落':'未触板')+'。扫描 '+d.coverage+' 只，'+d.count+' 只符合。主板非 ST，涨幅 ≥5%，当前未涨停，按涨幅优先。独立练习，未经回测。请核对同花顺现价，涨停跳过。';
+     }
      expiry=setTimeout(pause,Math.min(30000,45000-age,end-Date.now()));
    }else{
      title.textContent=states[d.state]||'暂停模拟入场';
      info.textContent=(d.coverage!==undefined?'行情覆盖 '+d.coverage+'/'+d.total+' · '+d.asof.slice(11,19)+' 快照。':'')+'只在交易日操作，未收到有效信号保持空仓。';
+     if(['closed','before'].includes(d.state))info.textContent='交易日 09:45–09:50 早盘模型，09:50–11:30、13:00–14:55 盘中练习。';
    }
   }catch{pause()}finally{running=false}
  }

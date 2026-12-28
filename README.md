@@ -143,3 +143,6 @@ Render 首页仅展示模拟买卖与本地记录。用 `./paper/connect.command
 打开 https://huatai-overnight.onrender.com 输入私人密码。锁定或刷新后需重新输入。模拟成交记录仍为本设备本浏览器的明文 localStorage，不上传、不跨设备。仅使用受信设备。
 Instabox 工作日北京时间 09:31 至 09:50 主动发布，Render 免费 Node 服务仅缓存 45 秒 AES-GCM 密文，手机每 15 秒尝试刷新，模型仍仅 09:45 一次。休眠、网络、节假日或时间偏差可能导致无信号，过期跳过。
 部署者使用两个独立的随机 18 字节 base64url 无填充字符串（文件无换行，权限 600），放在 state/mobile 和 state/publish。令 H 为 SHA-256 小写 hex，Render relay 配置 READ_HASH=H(H("read:"+mobile))、WRITE_HASH=H(publish)，前端仅嵌入 READ_HASH。更换密钥需同步更新三端。安装 paper/requirements.txt 后运行 bash paper/mobile.sh。不在 Git 中存储密码。
+
+### 盘中练习（替代旧版 09:50 后停止的安排）
+09:50–11:30、13:00–14:55 运行独立规则，每约三分钟扫描固定 600 股与 paper/watch.txt 补充观察名单的并集。非 ST 主板现价涨幅至少 5% 且低于涨停价，按扫描涨幅降序复核前五只，显示首个仍符合者，触板回落单列标识。每约 15 秒复核，源报价容许最多 120 秒延迟。规则未经回测，与 V0 分开。早盘 V0 和隔夜退出安排不变。
