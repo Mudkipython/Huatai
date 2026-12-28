@@ -47,14 +47,37 @@ def practice(stamp):
         return result
     if not codes:
         return dict(result,state='none')
-    data = quotes(codes[:5])
+    return shortlist(result, codes)
+
+
+def shortlist(result, codes, scores=None):
+    # One quote request. Limit the encrypted payload to ten rows.
+    batch = codes[:60]
+    data = quotes(batch)
     current = now()
-    for code in codes[:5]:
+    morning = scores is not None
+    t = current.strftime('%H:%M')
+    if not (('09:45' <= t < '09:50') if morning else active(current)):
+        return dict(result, state='expired', pick=None, picks=[])
+    rows = []
+    for code in batch:
         q = data.get(code)
-        if q and active(current) and eligible(code,q,current):
-            return dict(result,state='ready',pick=dict(code=code[2:],name=q['name'],
-                        touched=q['high'] >= q['cap'],price=q['last'],quote=q['at'],gain=100*(q['last']/q['prev']-1)))
-    return dict(result,state='blocked')
+        if not q or not fresh(q, current) or not 0 < q['last'] < q['cap']:
+            continue
+        if not morning and not eligible(code, q, current):
+            continue
+        row = dict(code=code[2:], name=q['name'], touched=q['high'] >= q['cap'],
+                   price=q['last'], quote=q['at'], cap=q['cap'], high=q['high'],
+                   gain=round(100*(q['last']/q['prev']-1), 4),
+                   gap=round(100*(q['cap']/q['last']-1), 4),
+                   pullback=round(100*(q['last']/q['high']-1), 4),
+                   source='LightGBM V0' if morning else '涨幅规则')
+        if morning:
+            row['score'] = round(scores[code], 6)
+        rows.append(row)
+    rows.sort(key=lambda x: (-x.get('score', x['gain']), x['code']))
+    return dict(result, state='ready' if rows else 'blocked', reviewed=len(batch),
+                picks=rows[:10], pick=rows[0] if rows else None)
 
 
 if __name__ == '__main__':

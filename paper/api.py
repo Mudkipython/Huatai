@@ -1,8 +1,8 @@
 import json
 import secrets
 import requests
-from paper.practice import active, practice
-from paper.scan import fresh, quotes
+from paper.practice import active, practice, shortlist
+
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -45,27 +45,18 @@ def today(authorization: str = Header(default="")):
         return result
     day = now.date().isoformat()
     path = Path(f"state/{day}.json")
-    data = (
-        json.loads(path.read_text())["public"]
-        if path.exists()
-        else {"date": day, "state": "waiting", "pick": None}
-    )
+    record = json.loads(path.read_text()) if path.exists() else {}
+    data = record.get("public", {"date": day, "state": "waiting", "pick": None})
     if now.weekday() > 4 or now.strftime("%H:%M") >= "09:50":
         data.update(state="expired", pick=None)
-    if data.get("pick"):
-        pick = data["pick"]
-        code = ("sh" if pick["code"].startswith("6") else "sz") + pick["code"]
+    elif data["state"] in ("ready", "blocked"):
+        scores = {c: p for c, p in record["ranked"] if p >= 0.50}
+        data.update(count=len(scores), pick=None)
         try:
-            q = quotes([code]).get(code)
+            data = shortlist(data, list(scores), scores)
         except requests.RequestException:
-            q = None
+            data.update(state="blocked")
         now = datetime.now(now.tzinfo)
-        if not q or not fresh(q, now) or q["last"] >= q["cap"] or q["at"] < pick["quote"]:
-            data.update(state="blocked", pick=None)
-        elif now.strftime("%H:%M") >= "09:50":
-            data.update(state="expired", pick=None)
-        else:
-            pick.update(price=q["last"], quote=q["at"])
     data["server"] = now.isoformat()
     return data
 

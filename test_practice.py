@@ -16,3 +16,22 @@ class Practice(unittest.TestCase):
         self.assertTrue(eligible('sh600000', q, dt))
         for change in [dict(last=11),dict(last=10.49),dict(name='*ST测试'),dict(at='20261228141000')]:
             self.assertFalse(eligible('sh600000', q | change, dt))
+
+    def test_multi(self):
+        from unittest.mock import patch
+        from paper.practice import shortlist
+        dt = datetime(2026,12,28,14,20,tzinfo=TZ)
+        codes = ['sh'+str(600000+i) for i in range(14)]
+        data = {c:dict(at='20261228142000',name='例',last=10.5+i*.01,
+                       prev=10,high=11,cap=11) for i,c in enumerate(codes)}
+        data[codes[-1]]['last']=11
+        with patch('paper.practice.quotes',return_value=data), patch('paper.practice.now',return_value=dt) as clock:
+            r = shortlist({}, codes)
+            self.assertEqual(len(r['picks']),10)
+            self.assertEqual(r['pick']['code'],'600012')
+            self.assertNotIn('score',r['pick'])
+            clock.return_value=dt.replace(hour=9,minute=46)
+            for q in data.values():
+                q['at']='20261228094600'
+            m=shortlist({},codes[:2],{codes[0]:.71,codes[1]:.53})
+            self.assertEqual([x['score'] for x in m['picks']],[.71,.53])

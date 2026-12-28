@@ -38,18 +38,10 @@
    const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},keyBytes,bytes.slice(12));
    return JSON.parse(new TextDecoder().decode(data));
  }
- let pick=null;
- const fill=el('fill');
- fill.onclick=()=>{if(pick){edit(null);el('symbol').value=pick.code}};
  const busy=()=>records.some(r=>!r.exit||r.date===today());
- function clearPick(){pick=null;fill.hidden=true}
+ function clearPick(){radar.reset()}
  window.addEventListener('positions',()=>{
-   if(busy()){
-     clearPick();
-     title.textContent='暂停新增买入';
-     info.textContent='已有持仓或今日已有买入记录。每天最多一笔。';
-   }else if(token||reader)update();
-   else title.textContent='等待连接 Instabox';
+   if(token||reader){clearPick();update()}
  });
 
  const states={closed:'当前不在入场时段',before:'交易日 09:45 扫描',waiting:'等待 09:45 行情',stale:'行情不完整，暂停模拟入场',none:'今日无符合条件的信号',blocked:'报价过期或涨停，跳过',expired:'今日入场窗口已结束'};
@@ -79,19 +71,12 @@
    const end=Date.parse(d.date+'T'+(practice?(afternoon?'14:55':'11:30'):'09:50')+':00+08:00');
    const start=Date.parse(d.date+'T'+(practice?(afternoon?'13:00':'09:50'):'09:45')+':00+08:00');
    clearPick();
-   if(busy()){
-     title.textContent='暂停新增买入';
-     info.textContent='已有持仓或今日已有买入记录。每天最多一笔。';
-   }else if(d.state==='ready'&&d.pick&&Date.now()<end&&server<end&&server>=start&&Date.now()>=start){
-     const s=d.pick;
-     pick=s;fill.hidden=false;
-     title.textContent='模拟买入 · '+s.code+' '+s.name;
-     if(!practice)info.textContent=s.quote.slice(8,10)+':'+s.quote.slice(10,12)+':'+s.quote.slice(12)+' 参考价 ¥'+s.price.toFixed(2)+' · 封板模型分数 '+(100*s.score).toFixed(1)+'%（非获利概率）。仅空仓时练习一笔，涨停或错过 09:50 跳过。';
-     if(practice){
-       title.textContent='模拟买入候选 · '+s.code+' '+s.name;
-       info.textContent=s.quote.slice(8,10)+':'+s.quote.slice(10,12)+':'+s.quote.slice(12)+' 报价 ¥'+s.price.toFixed(2)+' · 涨幅 +'+s.gain.toFixed(2)+'% · '+(s.touched?'曾触板回落':'未触板')+'。扫描 '+d.coverage+' 只，'+d.count+' 只符合。主板非 ST，涨幅 ≥5%，当前未涨停，按涨幅优先。独立练习，未经回测。请核对同花顺现价，涨停跳过。';
-     }
-     expiry=setTimeout(pause,Math.min(30000,45000-age,end-Date.now()));
+   if(d.state==='ready'&&d.picks?.length&&Date.now()<end&&server<end&&server>=start&&Date.now()>=start){
+     const deadline=Math.min(server+45000,end,Date.now()+30000);
+     radar.show(d,busy(),deadline);
+     title.textContent=busy()?'仅观察 · 暂停新增买入':d.picks.length+' 只模拟候选';
+     info.textContent=(practice?'涨幅 ≥5% · 当前未涨停 · 按涨幅排序':'LightGBM V0 · 封板分 ≥0.50 · 按分数排序')+'。'+(busy()?'已有持仓或今日已买入。':'每日最多练习一笔，成交前核对同花顺报价。');
+     expiry=setTimeout(pause,deadline-Date.now());
    }else{
      title.textContent=states[d.state]||'暂停模拟入场';
      info.textContent=(d.coverage!==undefined?'行情覆盖 '+d.coverage+'/'+d.total+' · '+d.asof.slice(11,19)+' 快照。':'')+'只在交易日操作，未收到有效信号保持空仓。';
