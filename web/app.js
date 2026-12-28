@@ -16,6 +16,8 @@ function navigate(n){
 document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>navigate(+b.dataset.page));
 function book(){
  const list=el('positions');list.replaceChildren();
+ const due=records.filter(r=>!r.exit&&r.date<today());
+ el('exitPlan').textContent=due.length?'隔夜退出提醒 · 下一交易日 09:35 核对模拟卖出，未成交继续保留。 '+due.map(r=>r.code+' × '+r.qty+' 股').join('、'):'';
  const visible=records.filter(r=>page===2||!r.exit);
  el('booktitle').textContent=(page===2?'全部成交':'模拟持仓')+' · '+visible.length;
  if(!visible.length)list.innerHTML='<div class="empty">暂无记录 · 在同花顺模拟盘成交后，可在此记账</div>';

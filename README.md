@@ -128,3 +128,12 @@ python -m unittest
 ## 隔夜模拟工作台
 
 用 `python site_data.py` 从归档 CSV 更新页面汇总，运行 `python -m http.server 8767 --bind 127.0.0.1 --directory web` 本地预览。Render Static Site 仅发布 web 目录，手动部署。参考 [Qbot](https://github.com/UFund-Me/Qbot) 的回测和模拟操作分区，界面独立实现。记录存浏览器 localStorage，清理站点数据会删除记录。没有实时数据、下单接口或服务器同步，固定时刻练习与历史策略分别展示。
+
+## 私有每日模拟提示
+
+[启动器](paper/connect.command) 通过本机 SSH 别名 cloudy 建立临时回环隧道。Mac 上运行 `./paper/connect.command` 打开私有工作台。发布新版静态页后可用 `./paper/connect.command render` 复用 Render 站点的本地记录。允许浏览器访问本机网络。仅在受信设备上运行，不转发带片段的启动链接。令牌从 SSH 读取，页面立即清除片段，仅在当前浏览器标签会话保存。按回车关闭隧道。两个站点的持仓不能互通，前端不向 API 上传交易。
+
+- 参考 [easyquotation](https://github.com/shidenggui/easyquotation) 的多源报价组织、[Limit-Up Sniper](https://github.com/guoyaohua/limit-up-sniper) 的模拟验证和 [Qbot](https://github.com/UFund-Me/Qbot) 的界面分区。独立实现，无下单接口。腾讯 qt.gtimg.cn 快照和新浪 quotes.sina.cn K 线仅作私人研究，未确认长期服务、许可再分发或延迟保障。
+- 启动后由用户级 systemd timer 按上海时间工作日 09:45:25 尝试。腾讯筛查冻结名单，新浪按首根已结束 15 分钟线复核。覆盖低于 95%、候选数据错误、报价失效或过涨停价均不提示买入。交易日历以报价时间作粗筛，节假日仍可能触发检查。首根涨幅最高达到 8% 且未触板，V0 分数至少 0.5 时最多展示首选一只。120 秒报价有效期，最晚 09:50 失效。无补单。行情松散同步，320 根窗口预热，开盘除权跳过。此模式与历史滚动重训、全天五仓不同，不能引用其收益作为验证。
+- 初始静态模型用截至 2026-12-24 的 14321 个历史信号，后续需独立更新。估计的是收盘封板可能性。隔夜卖出提醒依据浏览器前日未平仓记录，下一交易日 09:35 人工确认，非模型择时。服务器休眠时会漏跑，未配置付费保活。无信号、断线或行情异常均跳过，保留实际未成交的仓位。
+- 本地 `python -m paper.train`，将 out/five/v0.txt 和 v0.json 放到服务器 ~/huatai-paper 根目录，同时部署 paper、web、research/sample.txt 和 seal.py、minutes.py、daily.py、sina.py。Python 3.11 虚拟环境 .venv 按 paper/requirements.txt 安装。执行 `bash paper/setup.sh`，FastAPI 仅绑定 127.0.0.1:18461。用 `.venv/bin/python -m paper.scan --probe` 测试，不产生当天任务。state 保存私人诊断和每日快照，令牌文件仅限用户读取。可通过 `systemctl --user disable --now huatai-scan.timer huatai-api.service` 停用。令牌轮换后重启服务。

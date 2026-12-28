@@ -4,3 +4,6 @@ data/
 out/
 .DS_Store
 .env*
+state/
+v0.txt
+v0.json
