@@ -138,3 +138,8 @@ Render 首页仅展示模拟买卖与本地记录。用 `./paper/connect.command
 - 启动后由用户级 systemd timer 按上海时间工作日 09:45:25 尝试。腾讯筛查冻结名单，新浪按首根已结束 15 分钟线复核。覆盖低于 95%、候选数据错误、报价失效或过涨停价均不提示买入。交易日历以报价时间作粗筛，节假日仍可能触发检查。首根涨幅最高达到 8% 且未触板，V0 分数至少 0.5 时最多展示首选一只。120 秒报价有效期，最晚 09:50 失效。无补单。行情松散同步，320 根窗口预热，开盘除权跳过。此模式与历史滚动重训、全天五仓不同，不能引用其收益作为验证。
 - 初始静态模型用截至 2026-12-24 的 14321 个历史信号，后续需独立更新。估计的是收盘封板可能性。隔夜卖出提醒依据浏览器前日未平仓记录，下一交易日 09:35 人工确认，非模型择时。服务器休眠时会漏跑，未配置付费保活。无信号、断线或行情异常均跳过，保留实际未成交的仓位。
 - 本地 `python -m paper.train`，将 out/five/v0.txt 和 v0.json 放到服务器 ~/huatai-paper 根目录，同时部署 paper、web、research/sample.txt 和 seal.py、minutes.py、daily.py、sina.py。Python 3.11 虚拟环境 .venv 按 paper/requirements.txt 安装。执行 `bash paper/setup.sh`，FastAPI 仅绑定 127.0.0.1:18461。用 `.venv/bin/python -m paper.scan --probe` 测试，不产生当天任务。state 保存私人诊断和每日快照，令牌文件仅限用户读取。可通过 `systemctl --user disable --now huatai-scan.timer huatai-api.service` 停用。令牌轮换后重启服务。
+
+### 手机访问
+打开 https://huatai-overnight.onrender.com 输入私人密码。锁定或刷新后需重新输入。模拟成交记录仍为本设备本浏览器的明文 localStorage，不上传、不跨设备。仅使用受信设备。
+Instabox 工作日北京时间 09:31 至 09:50 主动发布，Render 免费 Node 服务仅缓存 45 秒 AES-GCM 密文，手机每 15 秒尝试刷新，模型仍仅 09:45 一次。休眠、网络、节假日或时间偏差可能导致无信号，过期跳过。
+部署者使用两个独立的随机 18 字节 base64url 无填充字符串（文件无换行，权限 600），放在 state/mobile 和 state/publish。令 H 为 SHA-256 小写 hex，Render relay 配置 READ_HASH=H(H("read:"+mobile))、WRITE_HASH=H(publish)，前端仅嵌入 READ_HASH。更换密钥需同步更新三端。安装 paper/requirements.txt 后运行 bash paper/mobile.sh。不在 Git 中存储密码。
