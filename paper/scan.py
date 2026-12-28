@@ -25,14 +25,14 @@ def now():
     return datetime.now(TZ)
 
 
-def quotes(codes):
+def quotes(codes, *, detail=False):
     if len(codes)<=60:
-        return batch(codes)
+        return batch(codes,detail)
 
     def safe(chunk):
         for attempt in range(2):
             try:
-                return batch(chunk)
+                return batch(chunk,detail)
             except requests.RequestException:
                 pass
         return {}
@@ -42,7 +42,7 @@ def quotes(codes):
         return {k:v for result in pool.map(safe,chunks) for k,v in result.items()}
 
 
-def batch(codes):
+def batch(codes,detail=False):
     data = {}
     for i in range(0, len(codes), 60):
         res = requests.get(
@@ -63,6 +63,11 @@ def batch(codes):
                     "cap": float(a[47]),
                     "at": a[30],
                 }
+                if detail:
+                    data[code].update(opening=float(a[5]),low=float(a[34]),vol=float(a[6])*100,
+                                      bid=float(a[9] or 0),ask=float(a[19] or 0),
+                                      bidlots=float(a[10] or 0),asklots=float(a[20] or 0),
+                                      floor=float(a[48] or 0))
             except (ValueError, IndexError):
                 continue
     return data
