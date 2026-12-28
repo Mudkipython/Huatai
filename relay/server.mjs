@@ -27,7 +27,7 @@ createServer(async(req,res)=>{
     let body='';
     for await(const chunk of req){
       body+=chunk;
-      if(body.length>(prices?98304:8192))return finish(413);
+      if(body.length>(prices?393216:8192))return finish(413);
     }
     if(!/^[A-Za-z0-9+/]{40,}={0,2}$/.test(body))return finish(400);
     cache.set(req.url,{body,time:Date.now()});
