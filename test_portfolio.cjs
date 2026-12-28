@@ -17,3 +17,7 @@ assert.equal(missing.real,2000);
 assert.equal(valuation([stock],marks,'2026-12-29').daily,null);
 assert.equal(valuation([],{},day).total,0);
 console.log('Portfolio checks passed');
+const review=require('node:vm').runInNewContext(require('node:fs').readFileSync('web/portfolio.js','utf8')+';review');
+assert.equal(review(v.lines).ratio,1.2);
+assert.equal(review(v.lines).days,2);
+assert.equal(review([]).ratio,null);

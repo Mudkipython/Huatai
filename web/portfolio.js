@@ -19,6 +19,15 @@ function valuation(rows,prices,date){
    total:unreal==null?null:unreal+real,daily:sum(lines,'daily')};
 }
 
+function review(lines){
+ const done=lines.filter(x=>x.r.exit);
+ const wins=done.filter(x=>x.pnl>0),losses=done.filter(x=>x.pnl<0);
+ const mean=(xs,fn)=>xs.length?xs.reduce((n,x)=>n+fn(x),0)/xs.length:null;
+ const profit=mean(wins,x=>x.pnl),loss=mean(losses,x=>-x.pnl);
+ return {n:done.length,w:wins.length,l:losses.length,profit,loss,
+   ratio:loss&&profit?profit/loss:null,
+   days:mean(done,x=>(Date.parse(x.r.end)-Date.parse(x.r.date))/86400000)};
+}
 let market={prices:{}},feedState='等待行情';
 try{const cached=JSON.parse(localStorage.getItem('huatai-marks'));if(cached?.prices){market=cached;feedState='本地快照'}}catch{}
 function paintPortfolio(){
@@ -31,6 +40,20 @@ function paintPortfolio(){
    if(signed&&n)b.className=n>0?'profit':'loss';
    sub.textContent=extra;box.append(b,sub);parent.append(box);
  };
+ const stats=review(v.lines),results=el('results');
+ results.replaceChildren();
+ const metrics=[
+   ['完成交易',stats.n+' 笔'],
+   ['胜率',stats.n?(100*stats.w/stats.n).toFixed(1)+'%':'—'],
+   ['盈亏比',stats.ratio?.toFixed(2)??'—'],
+   ['平均持有',stats.n?stats.days.toFixed(1)+' 自然日':'—'],
+   ['平均盈利（元）',money(stats.profit)],
+   ['平均亏损（元）',money(stats.loss)]];
+ for(const [label,value] of metrics){
+   const box=document.createElement('div'),b=document.createElement('b');
+   box.textContent=label;b.textContent=value;box.append(b);results.append(box);
+ }
+ results.firstChild.append(stats.w+' 胜 / '+stats.l+' 负 / '+(stats.n-stats.w-stats.l)+' 平');
  const totals=el('totals');totals.replaceChildren();
  cell(totals,'持仓市值',v.value,false,'成本 '+money(v.cost));
  cell(totals,'今日盈亏',v.daily,true,'含今日卖出');
@@ -48,6 +71,17 @@ function paintPortfolio(){
    cell(box,r.exit?'卖出价':'参考现价',x.mark==null?null:Math.round(x.mark*100),false,r.exit?r.end:time);
    cell(box,r.exit?'卖出金额':'持仓市值',x.value,false,'成本 '+money(x.cost));
    cell(box,r.exit?'已实现盈亏':'浮动盈亏',x.pnl,true,x.pnl==null?'—':pct(x.pnl/x.cost));
+   if(!r.exit){
+     const share=v.value?100*x.value/v.value:null;
+     const weight=document.createElement('div'),value=document.createElement('b');
+     weight.textContent='持仓占比';value.textContent=share==null?'—':share.toFixed(1)+'%';
+     weight.append(value);
+     if(share!=null){
+       const bar=document.createElement('progress');bar.max=100;bar.value=share;
+       bar.setAttribute('aria-label','持仓占比');weight.append(bar);
+     }
+     box.append(weight);
+   }
    if(!r.exit||r.end===today())cell(box,'今日盈亏',x.daily,true);
  }
 }
