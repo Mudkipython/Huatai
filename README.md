@@ -124,3 +124,7 @@ python five_stress.py
 python five_report.py
 python -m unittest
 ```
+
+## 隔夜模拟工作台
+
+用 `python site_data.py` 从归档 CSV 更新页面汇总，运行 `python -m http.server 8767 --bind 127.0.0.1 --directory web` 本地预览。Render Static Site 仅发布 web 目录，手动部署。参考 [Qbot](https://github.com/UFund-Me/Qbot) 的回测和模拟操作分区，界面独立实现。记录存浏览器 localStorage，清理站点数据会删除记录。没有实时数据、下单接口或服务器同步，固定时刻练习与历史策略分别展示。
