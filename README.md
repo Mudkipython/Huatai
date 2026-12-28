@@ -95,3 +95,32 @@ python -m unittest
 - Ridge、Lasso、ElasticNet 用 V4 特征直接预测扣费收益，标准化后惩罚系数依次为 100、0.001、0.001。TwoStage 按封板与否分别拟合岭回归，再用 V4 封板概率加权。LambdaMART 用同日同时刻的净收益分组排名，相关等级 0–4。所有收益训练标签要求退出日严格早于测试块首日，排除缺价。每五日重新训练。Hybrid 是看完首轮结果后的追加检查，仅保留 V0 已选且 TwoStage 预测净收益为正的委托，不补位。
 - 门槛实验下 V0 收益最高。Hybrid 降低了交易频率及回撤，也减少了收益。取消门槛并统一到相同 172 个时刻后，两阶段模型累计 −2.98%，V0 为 −15.64%。按逐日差值比较，两阶段相对 V0 平均 +19.15 bp，五日分块重抽样 95% 区间 [−5.00, +42.92] bp，尚无稳健优势。缺失价按零收益记，跌停标记价不代表能成交。
 - 8% 是根据同一时期此前的表现选出的，所有结果仅供继续研究。尚未进行独立跨期验证或模拟盘交易。当前仅 123 个交易日，没有逐笔委托簿或历史产业关系图，暂缓深度序列、图网络和强化学习实验。
+
+<a id="five"></a>
+## 五年五分钟线与冻结模型回溯
+
+[冻结约定](research/frozen.md) · [年度报告](research/five.md) · [同起点与成本压力测试](research/five_stress.csv)
+
+- 冻结提交 acc848b，来源版本 62b285c。保留 V0、TwoStage、Hybrid。源仓没有保存早期模型权重，且以 2026 年权重回测更早年份会泄漏。fixed 仅拟合 2022 年一次，rolling 在 2022 年前 50 个交易日预热后每五日重训。收益目标的退出日须严格早于拟合块，分类标签只需信号日早于拟合块。两种方案均不看开发重叠段来调参。
+- 数据为 [CryUshio/ashare-market-base 固定快照](https://huggingface.co/datasets/CryUshio/ashare-market-base/tree/ff6c1057d6d1fa8e00f7122e999cb3be7f8b5f97/base)，2022–2026 五个年度文件对照 LFS SHA-256。未复权，省略零成交线。按年初 [BaoStock](https://baostock.com/mainContent?file=pythonAPI.md) 行业快照和历史 ST、昨收、交易日历对齐，未知类别标为 unknown。行业快照不覆盖全部新上市股票。
+- 本次 BaoStock 并发日线请求中出现用户黑名单响应，已停止请求，没有继续重试。514 只日线来自 BaoStock，[其余 86 只](research/five_archive.txt) 来自同一公开归档的 daily、valuation 和 adj_factor。参考价用前收乘以前后复权因子比值，按分取整。与已有 514 只的 600247 个活跃记录对照，昨收差异 18 条，其余检查见 [对照表](research/five_refs.csv)。可能同源，不能作为独立行情认证。
+- 五分钟线按结束时刻向上对齐 15 分钟，原生五分钟保留相同根数的窗口。首次最高价达到 8% 且未触板，下一根可用线开盘低于涨停才模拟买入。采用日线次日开盘作退出价，替代旧版第一根线开盘代理。[首价核对](research/five_open.csv) 与 [收盘核对](research/five_coverage.csv) 记录差异。封板标签用日线，盘中和股性特征用分钟线。空缺线可能推迟成交，不补零。次日缺价按零净收益，跌停开盘按标记价。未补偿分红送转，跨昨收参考价变化的持仓单列。忽略整手、最低收费、延迟和委托簿。
+- 日收益按五个等额资金份额合计，空仓收益零。年度复合收益按信号日归属，最大回撤按每日持有期结束后的净值计算。2026-06-30 起为开发相关区间，任何退出日触及该区间的交易均不计入独立段。600 只名单事后选取，存续偏差仍在。独立仅指时间段隔离。五分钟与十五分钟可能是同一事件，不合并统计。
+- five_stress.csv 中 all 使用全部独立段，common 限制两种训练方案均能覆盖的 841 日。保持订单和模型不变，仅重算 15/25/30 bp 成本。low_bp/high_bp 为日均组合净收益的五日循环分块 5000 次重抽样 95% 区间，未作多重校正。
+
+使用项目根目录和上面的依赖。完整原始归档、逐股预测与训练缓存不入库。已有缓存时无需重新下载。缺少 BaoStock 权限时保留已有文件，勿反复请求，待服务提供方确认后再补。five_fetch.py 仅用于具备权限时的串行获取。
+
+```sh
+python five_bulk.py
+# 已有 data/five 下的 calendar、industry、514 份 _d 和 sh603222_5 缓存时跳过下一行
+python five_fetch.py
+python five_refs.py
+python five_stage.py
+python five_features.py
+python five_audit.py
+python five_test.py 15
+python five_test.py 5
+python five_stress.py
+python five_report.py
+python -m unittest
+```
