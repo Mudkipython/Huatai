@@ -36,7 +36,7 @@ const radar = (() => {
       btn.setAttribute('aria-label',s.name+' '+btn.textContent);
       btn.onclick=()=>{
         if(Date.now()>=deadline||locked||!snapshot?.picks.includes(s))return;
-        edit(null);el('symbol').value=s.code;
+        edit(null,'buy',s);
       };
       row.append(btn);list.append(row);
     }
