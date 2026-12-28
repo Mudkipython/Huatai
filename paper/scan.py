@@ -26,6 +26,23 @@ def now():
 
 
 def quotes(codes):
+    if len(codes)<=60:
+        return batch(codes)
+
+    def safe(chunk):
+        for attempt in range(2):
+            try:
+                return batch(chunk)
+            except requests.RequestException:
+                pass
+        return {}
+
+    with ThreadPoolExecutor(5) as pool:
+        chunks=[codes[i:i+60] for i in range(0,len(codes),60)]
+        return {k:v for result in pool.map(safe,chunks) for k,v in result.items()}
+
+
+def batch(codes):
     data = {}
     for i in range(0, len(codes), 60):
         res = requests.get(
@@ -131,7 +148,8 @@ def scan(probe=False):
     model = lgb.Booster(model_file="v0.txt")
     if model.feature_name() != FEATURES or meta["through"] >= day:
         raise ValueError("model")
-    codes = Path("research/sample.txt").read_text().split()
+    from paper.universe import universe
+    codes = universe()
     q = quotes(codes)
     stamp = now()
     valid = {k: v for k, v in q.items() if k in codes and fresh(v, stamp)}

@@ -6,12 +6,12 @@ from paper.scan import fresh, now, quotes
 
 def active(dt):
     t = dt.strftime('%H:%M')
-    return dt.weekday() < 5 and ('09:50' <= t < '11:30' or '13:00' <= t < '14:55')
+    return dt.weekday() < 5 and ('09:31' <= t < '09:45' or '09:50' <= t < '11:30' or '13:00' <= t < '14:55')
 
 
 def eligible(code, q, stamp):
     return (code.startswith(('sh60', 'sz00')) and fresh(q, stamp)
-            and not any(t in q['name'].upper() for t in ('ST', '退', 'N', 'C'))
+            and 'ST' not in q['name'].upper() and '退' not in q['name']
             and abs(q['cap'] - 1.1*q['prev']) <= .006
             and q['prev']*1.05-1e-8 <= q['last'] < q['cap']
             and q['last'] <= q['high'] <= q['cap'])
@@ -20,8 +20,8 @@ def eligible(code, q, stamp):
 def screen():
     if not ("09:30" <= now().strftime("%H:%M") <= "11:33" or "13:00" <= now().strftime("%H:%M") <= "15:06"):
         return
-    codes = Path('research/sample.txt').read_text().split()
-    codes = sorted(set(codes + Path('paper/watch.txt').read_text().split()))
+    from paper.universe import universe
+    codes = universe()
     data = quotes(codes)
     stamp = now()
     valid = {c:q for c,q in data.items() if c in codes and fresh(q,stamp)}
@@ -53,7 +53,7 @@ def practice(stamp):
     age = (stamp-stamp.fromisoformat(snapshot['asof'])).total_seconds()
     codes = snapshot.pop('codes')
     result.update(snapshot,count=len(codes))
-    if not 0 <= age <= 240 or snapshot['coverage'] < snapshot['total']*.95:
+    if not 0 <= age <= 120 or snapshot['coverage'] < snapshot['total']*.95:
         return result
     if not codes:
         return dict(result,state='none')
@@ -61,8 +61,8 @@ def practice(stamp):
 
 
 def shortlist(result, codes, scores=None):
-    # One quote request. Limit the encrypted payload to ten rows.
-    batch = codes[:60]
+    # Recheck every matched symbol. Limit the encrypted payload to ten rows.
+    batch = codes
     data = quotes(batch)
     current = now()
     morning = scores is not None
@@ -74,7 +74,7 @@ def shortlist(result, codes, scores=None):
         q = data.get(code)
         if not q or not fresh(q, current) or not 0 < q['last'] < q['cap']:
             continue
-        if not morning and not eligible(code, q, current):
+        if not eligible(code, q, current):
             continue
         row = dict(code=code[2:], name=q['name'], touched=q['high'] >= q['cap'],
                    price=q['last'], quote=q['at'], cap=q['cap'], high=q['high'],

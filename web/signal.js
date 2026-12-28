@@ -71,8 +71,9 @@
    const practice=d.mode==='practice';
    badge.textContent=(practice?'盘中练习 · 规则筛选':(d.state==='closed'||d.state==='before')?'交易时段':'早盘 · V0')+' / 北京时间 '+d.server.slice(11,19);
    const afternoon=d.server.slice(11,16)>='13:00';
-   const end=Date.parse(d.date+'T'+(practice?(afternoon?'14:55':'11:30'):'09:50')+':00+08:00');
-   const start=Date.parse(d.date+'T'+(practice?(afternoon?'13:00':'09:50'):'09:45')+':00+08:00');
+   const early=d.server.slice(11,16)<'09:45';
+   const end=Date.parse(d.date+'T'+(practice?(afternoon?'14:55':early?'09:45':'11:30'):'09:50')+':00+08:00');
+   const start=Date.parse(d.date+'T'+(practice?(afternoon?'13:00':early?'09:31':'09:50'):'09:45')+':00+08:00');
    clearPick();
    if(d.state==='ready'&&d.picks?.length&&Date.now()<end&&server<end&&server>=start&&Date.now()>=start){
      const deadline=Math.min(server+45000,end,Date.now()+30000);
@@ -83,7 +84,7 @@
    }else{
      title.textContent=states[d.state]||'暂停模拟入场';
      info.textContent=(d.coverage!==undefined?'行情覆盖 '+d.coverage+'/'+d.total+' · '+d.asof.slice(11,19)+' 快照。':'')+'只在交易日操作，未收到有效信号保持空仓。';
-     if(['closed','before'].includes(d.state))info.textContent='交易日 09:45–09:50 早盘模型，09:50–11:30、13:00–14:55 盘中练习。';
+     if(['closed','before'].includes(d.state))info.textContent='交易日 09:31 开始筛选，09:45–09:50 早盘模型，09:50–11:30、13:00–14:55 盘中练习。';
    }
   }catch{pause()}finally{running=false}
  }
@@ -104,7 +105,7 @@
  function start(){
    el('refresh').onclick=marks;
    marks();
-   setInterval(()=>{if(!document.hidden)marks()},90000);
+   setInterval(()=>{if(!document.hidden)marks()},60000);
    document.addEventListener('visibilitychange',()=>{if(!document.hidden)marks()});
    main.hidden=nav.hidden=el('lock').hidden=false;
    el('unlock').hidden=true;

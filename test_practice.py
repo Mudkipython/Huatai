@@ -6,7 +6,7 @@ from paper.scan import TZ
 
 class Practice(unittest.TestCase):
     def test_window(self):
-        for t, expected in [('09:49', False), ('09:50', True), ('11:30', False),
+        for t, expected in [('09:31', True), ('09:45', False), ('09:49', False), ('09:50', True), ('11:30', False),
                             ('13:00', True), ('14:55', False)]:
             self.assertEqual(active(datetime.fromisoformat('2026-12-28 '+t)), expected)
 
@@ -35,3 +35,10 @@ class Practice(unittest.TestCase):
                 q['at']='20261228094600'
             m=shortlist({},codes[:2],{codes[0]:.71,codes[1]:.53})
             self.assertEqual([x['score'] for x in m['picks']],[.71,.53])
+
+    def test_board(self):
+        dt = datetime(2026,12,28,14,20,tzinfo=TZ)
+        q = dict(at='20261228142000',name='测试',last=10.5,prev=10,high=10.7,cap=11)
+        for code in ['sh688001','sz300001','bj920001']:
+            self.assertFalse(eligible(code,q,dt))
+        self.assertTrue(eligible('sz003006',q,dt))

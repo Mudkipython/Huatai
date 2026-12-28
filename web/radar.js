@@ -46,7 +46,7 @@ const radar = (() => {
     snapshot=d;locked=busy;deadline=end;
     el('panel').hidden=false;
     el('summary').textContent='候选排行 · '+d.picks.length;
-    el('coverage').textContent='行情 '+d.coverage+' / '+d.total+'　入围 '+d.count+'　复核 '+d.reviewed+'　扫描 '+d.asof.slice(11,19);
+    el('coverage').textContent='沪深主板 '+d.total+'　有效报价 '+d.coverage+'　入围 '+d.count+'　复核 '+d.reviewed+'　扫描 '+d.asof.slice(11,19);
     render();
   }};
 })();
