@@ -11,7 +11,7 @@ function navigate(n){
  page=n;
  el('stamp').textContent=today()+' · 北京时间';
  el('heading').textContent=page?'模拟成交记录':'个股短线工作台';
- el('tasks').hidden=page!==0;
+ document.querySelector('.hero').hidden=el('ranking').closest('article').hidden=page!==0;
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',+b.dataset.page===page));
  book();
 }

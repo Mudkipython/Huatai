@@ -35,3 +35,7 @@ ssh cloudy 'cd ~/huatai-paper && .venv/bin/python -m paper.accounts --status && 
 ```
 
 暂停任务可运行 ssh cloudy 'systemctl --user disable --now huatai-accounts.timer'。
+
+### 估值与空仓对照
+
+运行 six_value.py，读取原 504 日滚动预测，并按相同切分加入上一交易日的 PE TTM、PB MRQ 重新拟合。见 [24 组结果](six_value.csv)。positive=True 只在原第一名预测净收益为正时入场，未改选第二名。未加门槛时仅 S2、S5 的胜率改善，只有 S4 累计收益改善。S2 基础对照为原 17 因子，加入门槛后 74 笔累计 +3.85%，再加估值后 71 笔 +1.86%。样本与此前实验重叠，估值历史修订无法完全排除，未部署为新信号。

@@ -42,12 +42,12 @@
    return JSON.parse(new TextDecoder().decode(data));
  }
  const busy=()=>records.some(r=>!r.exit||r.date===today());
- function clearPick(){radar.reset()}
+ function clearPick(){radar.reset();el('recordPick').hidden=true;el('recordPick').onclick=null}
  window.addEventListener('positions',()=>{
    if(token||reader){clearPick();update()}
  });
 
- const states={closed:'当前不在入场时段',before:'交易日 09:45 扫描',waiting:'等待 09:45 行情',stale:'行情不完整，暂停模拟入场',none:'今日无符合条件的信号',blocked:'报价过期或涨停，跳过',expired:'今日入场窗口已结束'};
+ const states={closed:'当前不在入场时段',before:'等待交易日 09:31',waiting:'等待 09:45 行情',stale:'行情不完整，暂停模拟入场',none:'今日无符合条件的信号',blocked:'报价过期或涨停，跳过',expired:'今日入场窗口已结束'};
  let expiry;
  function pause(){
   clearPick();
@@ -78,11 +78,18 @@
    if(d.state==='ready'&&d.picks?.length&&Date.now()<end&&server<end&&server>=start&&Date.now()>=start){
      const deadline=Math.min(server+45000,end,Date.now()+30000);
      radar.show(d,busy(),deadline);
-     title.textContent=busy()?'仅观察 · 暂停新增买入':d.picks.length+' 只模拟候选';
-     info.textContent=(practice?'涨幅 ≥5% · 当前未涨停 · 按涨幅排序':'LightGBM V0 · 封板分 ≥0.50 · 按分数排序')+'。'+(busy()?'已有持仓或今日已买入。':'每日最多练习一笔，成交前核对同花顺报价。');
+     const first=d.picks[0],record=el('recordPick');
+     const stamp=first.quote.slice(8).match(/../g).join(':');
+     title.textContent=busy()?'暂不买入':'模拟买入候选 · '+first.name+' '+first.code;
+     info.textContent=busy()?'已有持仓或今日已买入，下面的排行仅供观察。':
+       stamp+' 参考价 ¥'+first.price.toFixed(2)+' · '+(practice?'涨幅排名第一，仅供模拟练习':'V0 封板分 '+(first.score*100).toFixed(1)+'%')+'。核对同花顺现价，涨停跳过。';
+     if(!busy()){
+       record.hidden=false;
+       record.onclick=()=>{if(!busy()&&Date.now()<deadline)edit(null,'buy',first)};
+     }
      expiry=setTimeout(pause,deadline-Date.now());
    }else{
-     title.textContent=states[d.state]||'暂停模拟入场';
+     title.textContent='暂不买入 · '+(states[d.state]||'等待行情');
      info.textContent=(d.coverage!==undefined?'行情覆盖 '+d.coverage+'/'+d.total+' · '+d.asof.slice(11,19)+' 快照。':'')+'只在交易日操作，未收到有效信号保持空仓。';
      if(['closed','before'].includes(d.state))info.textContent='交易日 09:31 开始筛选，09:45–09:50 早盘模型，09:50–11:30、13:00–14:55 盘中练习。';
    }
