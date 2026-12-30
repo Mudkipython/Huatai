@@ -1,0 +1,25 @@
+name: Market session readiness
+on:
+  workflow_dispatch:
+  schedule:
+    # UTC, Shanghai UTC+8. Relay enforces actual session times on delayed runs.
+    - cron: '2,19,38,55 1,2,5,6 * * 1-5'
+    - cron: '14 3 * * 1-5'
+    - cron: '51 4 * * 1-5'
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Check paper backend
+        run: |
+          for attempt in 1 2; do
+            status=$(curl -fsS --max-time 65 -X POST https://huatai-paper-feed.onrender.com/check || true)
+            case "$status" in
+              ready|closed) echo "$status"; exit 0 ;;
+              warming) echo "Refreshing symbols" ;;
+            esac
+            if [ "$attempt" = 1 ]; then sleep 62; fi
+          done
+          exit 1

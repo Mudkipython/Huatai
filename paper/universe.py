@@ -32,7 +32,8 @@ def refresh():
     if len(set(symbols)) != total or len(symbols)!=total or len(codes)<2600:
         raise ValueError((total,len(symbols),len(set(symbols)),len(codes)))
     date = datetime.now(ZoneInfo('Asia/Shanghai')).date().isoformat()
-    tmp = FILE.with_suffix('.tmp')
+    import os
+    tmp = FILE.with_suffix(f'.{os.getpid()}.tmp')
     tmp.write_text(json.dumps(dict(date=date,codes=codes)))
     tmp.replace(FILE)
     print(date,total,len(codes))
@@ -45,5 +46,13 @@ def universe():
     return d['codes']
 
 
+def ensure():
+    try:
+        universe()
+    except (FileNotFoundError, KeyError, ValueError):
+        refresh()
+
+
 if __name__ == '__main__':
-    refresh()
+    import sys
+    ensure() if '--ensure' in sys.argv else refresh()

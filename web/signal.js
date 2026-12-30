@@ -55,6 +55,17 @@
   badge.textContent='私人信号 / OFFLINE';
   info.textContent='等待新行情，页面会自动重试。不要依据旧信号补买。';
  }
+ let nextWake=0;
+ async function recover(){
+   if(token||!reader||document.hidden||Date.now()<nextWake)return;
+   nextWake=Date.now()+60000;
+   title.textContent='正在唤醒行情服务…';
+   try{
+     const r=await fetch(endpoint.replace('/today','/wake'),{headers:{Authorization:'Bearer '+reader},cache:'no-store',signal:AbortSignal.timeout(25000)});
+     const status=await r.text();
+     title.textContent=({ready:'后端已在线，等待最新行情',warming:'正在刷新今日股票池',closed:'当前不在服务时段'})[status]||'后端暂未响应，自动重试中';
+   }catch{title.textContent='唤醒请求超时，自动重试中'}
+ }
  async function update(){
   if(running)return;
   running=true;
@@ -93,7 +104,7 @@
      info.textContent=(d.coverage!==undefined?'行情覆盖 '+d.coverage+'/'+d.total+' · '+d.asof.slice(11,19)+' 快照。':'')+'只在交易日操作，未收到有效信号保持空仓。';
      if(['closed','before'].includes(d.state))info.textContent='交易日 09:31 开始筛选，09:45–09:50 早盘模型，09:50–11:30、13:00–14:55 盘中练习。';
    }
-  }catch{pause()}finally{running=false}
+  }catch{pause();await recover()}finally{running=false}
  }
  async function marks(){
    if(el('refresh').disabled)return;
